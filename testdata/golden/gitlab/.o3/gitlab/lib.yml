@@ -2,7 +2,7 @@
 # source: test
 lib:version:
   stage: modules
-  image: o3ci/java-maven:21
+  image: o3hub/java-maven:21
   variables:
     O3_MODULE: lib
     O3_MODULE_PATH: libs/core
@@ -25,7 +25,7 @@ lib:version:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 lib:lint:
   stage: modules
-  image: o3ci/java-maven:21
+  image: o3hub/java-maven:21
   needs:
     - {job: 'lib:version'}
   variables:
@@ -68,7 +68,7 @@ lib:lint:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 lib:build:
   stage: modules
-  image: o3ci/java-maven:21
+  image: o3hub/java-maven:21
   needs:
     - {job: 'lib:version'}
     - {job: 'lib:lint', artifacts: false, optional: true}
@@ -116,7 +116,7 @@ lib:build:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 lib:test:
   stage: modules
-  image: o3ci/java-maven:21
+  image: o3hub/java-maven:21
   needs:
     - {job: 'lib:version'}
     - {job: 'lib:build', optional: true}
@@ -160,7 +160,7 @@ lib:test:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 lib:publish:
   stage: modules
-  image: o3ci/java-maven:21
+  image: o3hub/java-maven:21
   needs:
     - {job: 'lib:version'}
     - {job: 'lib:test', artifacts: false, optional: true}

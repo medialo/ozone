@@ -26,7 +26,7 @@ include:
   - local: .o3/gitlab/*.yml
 o3:advance:
   stage: o3-advance
-  image: o3ci/o3-base:1
+  image: o3hub/o3-base:1
   variables:
     GIT_DEPTH: "0"
   resource_group: o3-previous

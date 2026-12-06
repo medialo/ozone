@@ -1,5 +1,5 @@
 # Pushes the exact version to every docker registry of publish.to, plus the moving tags listed in
-# O3_DOCKER_TAGS (e.g. "21" for o3ci/java-maven:21). Output: the digest.
+# O3_DOCKER_TAGS (e.g. "21" for o3hub/java-maven:21). Output: the digest.
 . /usr/local/lib/o3/phases/_docker.sh
 o3_require O3_VERSION O3_PUBLISH_TO
 image=$(o3_image_ref "$O3_VERSION")

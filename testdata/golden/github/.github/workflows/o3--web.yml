@@ -22,7 +22,7 @@ jobs:
   version:
     runs-on: ubuntu-latest
     container:
-      image: o3ci/ts-pnpm-node:22
+      image: o3hub/ts-pnpm-node:22
     outputs:
       version: ${{ steps.o3.outputs.version }}
       artifact: ${{ steps.o3.outputs.artifact }}
@@ -56,7 +56,7 @@ jobs:
     if: ${{ inputs.affected && (github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/'))) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/ts-pnpm-node:22
+      image: o3hub/ts-pnpm-node:22
     env:
       O3_PROJECT: acme
       O3_MODULE: web
@@ -90,7 +90,7 @@ jobs:
     if: ${{ inputs.affected && (github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/'))) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/ts-pnpm-node:22
+      image: o3hub/ts-pnpm-node:22
     env:
       O3_PROJECT: acme
       O3_MODULE: web
@@ -134,7 +134,7 @@ jobs:
     if: ${{ inputs.affected && (github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/'))) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/ts-pnpm-node:22
+      image: o3hub/ts-pnpm-node:22
     env:
       O3_PROJECT: acme
       O3_MODULE: web

@@ -18,7 +18,7 @@ func TestResolveWithDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if full.Tool != "maven" || full.Version != "21" || e.Image != "o3ci/java-maven:21" {
+	if full.Tool != "maven" || full.Version != "21" || e.Image != "o3hub/java-maven:21" {
 		t.Fatalf("resolved %+v -> %s", full, e.Image)
 	}
 	if _, _, err := c.Resolve(descriptor.Tech{Lang: "java", Version: "17"}); err == nil ||

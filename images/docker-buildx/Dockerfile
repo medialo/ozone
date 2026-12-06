@@ -1,7 +1,7 @@
 # o3 image: docker CLI 27 + buildx, on Wolfi (minimal and glibc, required by GitHub `container:`).
 # Both binaries are static. The daemon comes from the CI: docker:dind on GitLab, the runner's
 # socket on GitHub. Build context: the repository root.
-ARG BASE_IMAGE=o3ci/o3-base:1
+ARG BASE_IMAGE=o3hub/o3-base:1
 FROM ${BASE_IMAGE} AS o3
 FROM docker:27-cli AS docker
 FROM docker/buildx-bin:latest AS buildx

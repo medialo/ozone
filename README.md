@@ -88,7 +88,7 @@ to another changes the image, never the YAML.
 `o3-base` is `FROM scratch`: it holds the contract and no OS. Any image becomes an o3 image with
 
 ```dockerfile
-COPY --from=o3ci/o3-base:1 / /
+COPY --from=o3hub/o3-base:1 / /
 COPY my-phases/ /usr/local/lib/o3/phases/
 ```
 
@@ -96,12 +96,12 @@ as long as it has `sh`, `git` and the usual utilities (busybox is enough).
 
 | Image | Phases |
 |---|---|
-| `o3ci/o3-base:1` | contract only |
-| `o3ci/java-maven:21` | version, lint, build, test, publish (maven) |
-| `o3ci/ts-pnpm-node:22` | version, lint, build, test, publish (npm) |
-| `o3ci/go:1.27` | version, lint, build, test, publish (generic) |
-| `o3ci/terraform:1.9` | version, lint, plan, apply (per environment) |
-| `o3ci/docker-buildx:27` | version, build, test, publish (docker) |
+| `o3hub/o3-base:1` | contract only |
+| `o3hub/java-maven:21` | version, lint, build, test, publish (maven) |
+| `o3hub/ts-pnpm-node:22` | version, lint, build, test, publish (npm) |
+| `o3hub/go:1.27` | version, lint, build, test, publish (generic) |
+| `o3hub/terraform:1.9` | version, lint, plan, apply (per environment) |
+| `o3hub/docker-buildx:27` | version, build, test, publish (docker) |
 
 The catalogue images are built on [Wolfi](https://github.com/wolfi-dev) (`wolfi-base`): minimal,
 and glibc. On GitHub, jobs run inside the image (`container:`), and GitHub's JavaScript actions

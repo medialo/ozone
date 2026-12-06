@@ -30,7 +30,7 @@ registries:
   nexus: { type: npm, url: https://nexus.acme.io }
 policies:
   requiredPhases: [lint]
-  allowedRegistries: [docker.io/o3ci, registry.acme.io]
+  allowedRegistries: [docker.io/o3hub, registry.acme.io]
 targets:
   gitlab: { limits: gitlab-self-managed-default, overrides: { maxIncludes: 300 } }
 `), 0o644)
@@ -55,7 +55,7 @@ targets:
 
 func TestHardenAllowedRegistriesOnlyShrinks(t *testing.T) {
 	got := harden(
-		policies([]string{"docker.io/o3ci", "registry.acme.io"}),
+		policies([]string{"docker.io/o3hub", "registry.acme.io"}),
 		policies([]string{"registry.acme.io", "ghcr.io/evil"}),
 	).AllowedRegistries
 	if !slices.Equal(got, []string{"registry.acme.io"}) {

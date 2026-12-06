@@ -2,7 +2,7 @@
 # source: test
 infra:version:
   stage: modules
-  image: o3ci/terraform:1.9
+  image: o3hub/terraform:1.9
   needs:
     - {job: 'api:version'}
     - {job: 'api-container:version'}
@@ -28,7 +28,7 @@ infra:version:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 infra:lint:
   stage: modules
-  image: o3ci/terraform:1.9
+  image: o3hub/terraform:1.9
   needs:
     - {job: 'infra:version'}
     - {job: 'api:version'}
@@ -83,7 +83,7 @@ infra:lint:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 infra:plan:dev:
   stage: deploy
-  image: o3ci/terraform:1.9
+  image: o3hub/terraform:1.9
   environment:
     name: dev
     action: prepare
@@ -140,7 +140,7 @@ infra:plan:dev:
         compare_to: refs/heads/o3/previous
 infra:plan:staging:
   stage: deploy
-  image: o3ci/terraform:1.9
+  image: o3hub/terraform:1.9
   environment:
     name: staging
     action: prepare
@@ -198,7 +198,7 @@ infra:plan:staging:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 infra:plan:prod:
   stage: deploy
-  image: o3ci/terraform:1.9
+  image: o3hub/terraform:1.9
   environment:
     name: prod
     action: prepare
@@ -257,7 +257,7 @@ infra:plan:prod:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 infra:apply:dev:
   stage: deploy
-  image: o3ci/terraform:1.9
+  image: o3hub/terraform:1.9
   environment:
     name: dev
   needs:
@@ -299,7 +299,7 @@ infra:apply:dev:
         compare_to: refs/heads/o3/previous
 infra:apply:staging:
   stage: deploy
-  image: o3ci/terraform:1.9
+  image: o3hub/terraform:1.9
   environment:
     name: staging
   needs:
@@ -349,7 +349,7 @@ infra:apply:staging:
       allow_failure: true
 infra:apply:prod:
   stage: deploy
-  image: o3ci/terraform:1.9
+  image: o3hub/terraform:1.9
   environment:
     name: prod
   needs:

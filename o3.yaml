@@ -17,7 +17,7 @@ registries:
 
 policies:
   requiredPhases: [test]
-  allowedRegistries: [docker.io/o3ci]
+  allowedRegistries: [docker.io/o3hub]
 
 modules:
   cli:

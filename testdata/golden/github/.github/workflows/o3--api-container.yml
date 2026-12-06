@@ -25,7 +25,7 @@ jobs:
   version:
     runs-on: ubuntu-latest
     container:
-      image: o3ci/docker-buildx:27
+      image: o3hub/docker-buildx:27
     outputs:
       version: ${{ steps.o3.outputs.version }}
       image: ${{ steps.o3.outputs.image }}
@@ -65,7 +65,7 @@ jobs:
     if: ${{ inputs.affected && (github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/'))) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/docker-buildx:27
+      image: o3hub/docker-buildx:27
       volumes:
         - /var/run/docker.sock:/var/run/docker.sock
     env:
@@ -129,7 +129,7 @@ jobs:
     if: ${{ inputs.affected && (github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/'))) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/docker-buildx:27
+      image: o3hub/docker-buildx:27
       volumes:
         - /var/run/docker.sock:/var/run/docker.sock
     env:
@@ -188,7 +188,7 @@ jobs:
     if: ${{ inputs.affected && ((github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/'))) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/docker-buildx:27
+      image: o3hub/docker-buildx:27
       volumes:
         - /var/run/docker.sock:/var/run/docker.sock
     env:

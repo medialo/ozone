@@ -45,13 +45,13 @@ O3_OUTPUT="$repo/out.env"
 o3_output version 1.4.2 2>/dev/null
 o3_output image docker.io/x/api:1.4.2 2>/dev/null
 check "outputs" "$(tr '\n' ' ' <"$O3_OUTPUT")" "version=1.4.2 image=docker.io/x/api:1.4.2 "
-O3_REGISTRY_DOCKER_HUB_URL=docker.io/o3ci
-check "registry lookup with a dash" "$(o3_reg docker-hub URL)" "docker.io/o3ci"
+O3_REGISTRY_DOCKER_HUB_URL=docker.io/o3hub
+check "registry lookup with a dash" "$(o3_reg docker-hub URL)" "docker.io/o3hub"
 
 # Docker image reference (same function in version, build and publish)
 eval "$(sed "s#/usr/local/lib/o3/o3.sh#$OZ/images/base/lib/o3.sh#" "$OZ/images/docker-buildx/phases/_docker.sh")"
 O3_MODULE=api-container O3_IMAGE_NAME=api O3_PUBLISH_TO="docker-hub" O3_REGISTRY_DOCKER_HUB_TYPE=docker
-check "image ref" "$(o3_image_ref 1.4.2+abc)" "docker.io/o3ci/api:1.4.2-abc"
+check "image ref" "$(o3_image_ref 1.4.2+abc)" "docker.io/o3hub/api:1.4.2-abc"
 O3_PUBLISH_TO=""
 check "image ref without registry" "$(o3_image_ref 1.0.0)" "o3-local/api:1.0.0"
 

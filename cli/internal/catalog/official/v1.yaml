@@ -1,5 +1,5 @@
 # o3 official catalogue, V1.
-# Image names are placeholders until the Docker Hub organisation is chosen (o3ci).
+# Image names are placeholders until the Docker Hub organisation is chosen (o3hub).
 # Phases without steps run `o3 <phase>` through the o3-base dispatcher of the image.
 
 defaults:
@@ -14,7 +14,7 @@ defaults:
 
 entries:
   - match: { lang: java, tool: maven, version: "21" }
-    image: o3ci/java-maven:21
+    image: o3hub/java-maven:21
     protocols: [maven]
     env: { MAVEN_ARGS: "-B -ntp" }
     cache: { paths: [.m2/repository], key: [pom.xml] }
@@ -34,7 +34,7 @@ entries:
         ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 
   - match: { lang: ts, tool: pnpm, runtime: node, version: "22" }
-    image: o3ci/ts-pnpm-node:22
+    image: o3hub/ts-pnpm-node:22
     protocols: [npm]
     cache: { paths: [.pnpm-store], key: [pnpm-lock.yaml] }
     phases:
@@ -54,7 +54,7 @@ entries:
         ENTRYPOINT ["node", "/app/index.js"]
 
   - match: { lang: go, version: "1.27" }
-    image: o3ci/go:1.27
+    image: o3hub/go:1.27
     protocols: [generic]
     cache: { paths: [.go/pkg/mod, .cache/go-build], key: [go.sum] }
     phases:
@@ -73,7 +73,7 @@ entries:
         ENTRYPOINT ["/app/app"]
 
   - match: { lang: terraform, version: "1.9" }
-    image: o3ci/terraform:1.9
+    image: o3hub/terraform:1.9
     cache: { paths: [.terraform.d/plugin-cache], key: [.terraform.lock.hcl] }
     phases:
       - { name: version, outputs: [version] }
@@ -82,7 +82,7 @@ entries:
       - { name: apply, perEnvironment: true }
 
   - match: { lang: docker }
-    image: o3ci/docker-buildx:27
+    image: o3hub/docker-buildx:27
     protocols: [docker]
     phases:
       - { name: version, outputs: [version, image] }

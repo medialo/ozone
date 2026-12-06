@@ -20,7 +20,7 @@ jobs:
   version:
     runs-on: ubuntu-latest
     container:
-      image: o3ci/terraform:1.9
+      image: o3hub/terraform:1.9
     outputs:
       version: ${{ steps.o3.outputs.version }}
     env:
@@ -53,7 +53,7 @@ jobs:
     if: ${{ inputs.affected && (github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/'))) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/terraform:1.9
+      image: o3hub/terraform:1.9
     env:
       O3_PROJECT: acme
       O3_MODULE: infra
@@ -87,7 +87,7 @@ jobs:
     if: ${{ inputs.affected && (github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/terraform:1.9
+      image: o3hub/terraform:1.9
     env:
       O3_PROJECT: acme
       O3_MODULE: infra
@@ -132,7 +132,7 @@ jobs:
     if: ${{ inputs.affected && (github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/'))) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/terraform:1.9
+      image: o3hub/terraform:1.9
     env:
       O3_PROJECT: acme
       O3_MODULE: infra
@@ -177,7 +177,7 @@ jobs:
     if: ${{ inputs.affected && (github.event_name == 'pull_request' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/'))) }}
     runs-on: ubuntu-latest
     container:
-      image: o3ci/terraform:1.9
+      image: o3hub/terraform:1.9
     env:
       O3_PROJECT: acme
       O3_MODULE: infra
@@ -224,7 +224,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: dev
     container:
-      image: o3ci/terraform:1.9
+      image: o3hub/terraform:1.9
     env:
       O3_PROJECT: acme
       O3_MODULE: infra

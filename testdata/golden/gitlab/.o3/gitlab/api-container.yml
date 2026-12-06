@@ -2,7 +2,7 @@
 # source: test
 api-container:version:
   stage: modules
-  image: o3ci/docker-buildx:27
+  image: o3hub/docker-buildx:27
   needs:
     - {job: 'api:version'}
   variables:
@@ -33,7 +33,7 @@ api-container:version:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 api-container:build:
   stage: modules
-  image: o3ci/docker-buildx:27
+  image: o3hub/docker-buildx:27
   services:
     - docker:27-dind
   needs:
@@ -101,7 +101,7 @@ api-container:build:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 api-container:test:
   stage: modules
-  image: o3ci/docker-buildx:27
+  image: o3hub/docker-buildx:27
   services:
     - docker:27-dind
   needs:
@@ -164,7 +164,7 @@ api-container:test:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 api-container:publish:
   stage: modules
-  image: o3ci/docker-buildx:27
+  image: o3hub/docker-buildx:27
   services:
     - docker:27-dind
   needs:

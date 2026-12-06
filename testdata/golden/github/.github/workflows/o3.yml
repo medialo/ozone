@@ -141,7 +141,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     container:
-      image: o3ci/terraform:1.9
+      image: o3hub/terraform:1.9
     env:
       O3_PROJECT: acme
       O3_MODULE: infra
@@ -184,7 +184,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: prod
     container:
-      image: o3ci/terraform:1.9
+      image: o3hub/terraform:1.9
     env:
       O3_PROJECT: acme
       O3_MODULE: infra

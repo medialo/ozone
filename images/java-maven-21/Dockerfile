@@ -1,7 +1,7 @@
 # o3 image: java 21 + maven 3.9, on Wolfi (minimal and glibc, required by GitHub `container:`).
 # BASE_IMAGE is the exact o3-base built by the same pipeline (${base.image}, decision Q47).
 # Build context: the repository root.
-ARG BASE_IMAGE=o3ci/o3-base:1
+ARG BASE_IMAGE=o3hub/o3-base:1
 FROM ${BASE_IMAGE} AS o3
 
 FROM cgr.dev/chainguard/wolfi-base:latest

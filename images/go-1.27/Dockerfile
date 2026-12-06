@@ -1,6 +1,6 @@
 # o3 image: go 1.27, on Wolfi (minimal and glibc, required by GitHub `container:`).
 # Build context: the repository root.
-ARG BASE_IMAGE=o3ci/o3-base:1
+ARG BASE_IMAGE=o3hub/o3-base:1
 FROM ${BASE_IMAGE} AS o3
 
 FROM cgr.dev/chainguard/wolfi-base:latest

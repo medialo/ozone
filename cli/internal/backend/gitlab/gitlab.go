@@ -26,7 +26,7 @@ const (
 	entryFile    = ".gitlab-ci.yml"
 	moduleDir    = ".o3/gitlab"
 	previousRef  = "refs/heads/o3/previous"
-	baseImage    = "o3ci/o3-base:1"
+	baseImage    = "o3hub/o3-base:1"
 	dindImage    = "docker:27-dind"
 	stageModules = "modules"
 	stageDeploy  = "deploy"

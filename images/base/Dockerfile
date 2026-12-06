@@ -1,6 +1,6 @@
 # o3-base: the o3 image contract and nothing else (decision Q23). FROM scratch so it imposes no
 # OS: any image becomes an o3 image with one line,
-#   COPY --from=o3ci/o3-base:1 / /
+#   COPY --from=o3hub/o3-base:1 / /
 # provided it has sh, git and the usual utilities (busybox is enough), and glibc when its jobs run
 # as GitHub `container:` (GitHub's JavaScript actions need glibc).
 # Build context: the repository root.

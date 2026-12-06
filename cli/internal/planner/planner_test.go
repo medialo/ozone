@@ -108,7 +108,7 @@ func TestPhaseEditing(t *testing.T) {
 	if !slices.Equal(got, []string{"version", "build", "test", "sonar"}) { // no registry: publish dropped
 		t.Fatalf("phases = %v", got)
 	}
-	if b := p.Module("api").Phase("build"); b.Produces[0] != "api/target/app.jar" || b.Image != "o3ci/java-maven:21" {
+	if b := p.Module("api").Phase("build"); b.Produces[0] != "api/target/app.jar" || b.Image != "o3hub/java-maven:21" {
 		t.Fatalf("build = %+v", b)
 	}
 }
@@ -147,7 +147,7 @@ modules:
 		{"allowed registries", `policies: {allowedRegistries: [registry.acme.io]}
 modules:
   a: {path: a, tech: {lang: go}}
-`, `image "o3ci/go:1.27" is not in policies.allowedRegistries`},
+`, `image "o3hub/go:1.27" is not in policies.allowedRegistries`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

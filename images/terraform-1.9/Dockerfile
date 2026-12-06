@@ -1,7 +1,7 @@
 # o3 image: terraform 1.9, on Wolfi (minimal and glibc, required by GitHub `container:`).
 # Wolfi only ships terraform 1.5 (the last MPL release): the binary comes from HashiCorp.
 # Build context: the repository root.
-ARG BASE_IMAGE=o3ci/o3-base:1
+ARG BASE_IMAGE=o3hub/o3-base:1
 ARG TERRAFORM_VERSION=1.9.8
 FROM ${BASE_IMAGE} AS o3
 

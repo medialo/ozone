@@ -2,7 +2,7 @@
 # source: test
 web:version:
   stage: modules
-  image: o3ci/ts-pnpm-node:22
+  image: o3hub/ts-pnpm-node:22
   needs:
     - {job: 'api:version'}
   variables:
@@ -27,7 +27,7 @@ web:version:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 web:lint:
   stage: modules
-  image: o3ci/ts-pnpm-node:22
+  image: o3hub/ts-pnpm-node:22
   needs:
     - {job: 'web:version'}
     - {job: 'api:version'}
@@ -78,7 +78,7 @@ web:lint:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 web:build:
   stage: modules
-  image: o3ci/ts-pnpm-node:22
+  image: o3hub/ts-pnpm-node:22
   needs:
     - {job: 'web:version'}
     - {job: 'api:version'}
@@ -131,7 +131,7 @@ web:build:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 web:test:
   stage: modules
-  image: o3ci/ts-pnpm-node:22
+  image: o3hub/ts-pnpm-node:22
   needs:
     - {job: 'web:version'}
     - {job: 'api:version'}

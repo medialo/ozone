@@ -2,7 +2,7 @@
 # source: test
 api:version:
   stage: modules
-  image: o3ci/java-maven:21
+  image: o3hub/java-maven:21
   needs:
     - {job: 'lib:version'}
   variables:
@@ -38,7 +38,7 @@ api:version:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 api:lint:
   stage: modules
-  image: o3ci/java-maven:21
+  image: o3hub/java-maven:21
   needs:
     - {job: 'api:version'}
     - {job: 'lib:version'}
@@ -99,7 +99,7 @@ api:lint:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 api:build:
   stage: modules
-  image: o3ci/java-maven:21
+  image: o3hub/java-maven:21
   needs:
     - {job: 'api:version'}
     - {job: 'lib:version'}
@@ -161,7 +161,7 @@ api:build:
     - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/
 api:test:
   stage: modules
-  image: o3ci/java-maven:21
+  image: o3hub/java-maven:21
   needs:
     - {job: 'api:version'}
     - {job: 'lib:version'}

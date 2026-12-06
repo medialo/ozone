@@ -1,7 +1,7 @@
 # o3 image: typescript on node 22 with pnpm, on Wolfi (minimal and glibc, required by GitHub
 # `container:`). Node comes from the official linux tarball, built for glibc.
 # Build context: the repository root.
-ARG BASE_IMAGE=o3ci/o3-base:1
+ARG BASE_IMAGE=o3hub/o3-base:1
 ARG NODE_VERSION=22.12.0
 FROM ${BASE_IMAGE} AS o3
 
