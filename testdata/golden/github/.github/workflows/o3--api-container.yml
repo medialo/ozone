@@ -42,7 +42,7 @@ jobs:
       O3_WATCH: libs/core services/api
       O3_API_VERSION: ${{ inputs.O3_API_VERSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - id: o3
@@ -82,7 +82,7 @@ jobs:
       O3_API_ARTIFACT: ${{ inputs.O3_API_ARTIFACT }}
       O3_API_VERSION: ${{ inputs.O3_API_VERSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
@@ -146,7 +146,7 @@ jobs:
       O3_API_ARTIFACT: ${{ inputs.O3_API_ARTIFACT }}
       O3_API_VERSION: ${{ inputs.O3_API_VERSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
         with:
           name: o3-api-container-build
@@ -207,7 +207,7 @@ jobs:
       O3_SECRET_GH_DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
       O3_SECRET_GH_DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
         with:
           name: o3-api-container-build

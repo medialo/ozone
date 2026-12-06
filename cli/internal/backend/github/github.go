@@ -24,10 +24,12 @@ import (
 )
 
 const (
-	workflowDir   = ".github/workflows"
-	entryFile     = workflowDir + "/o3.yml"
-	runner        = "ubuntu-latest"
-	checkout      = "actions/checkout@v4"
+	workflowDir = ".github/workflows"
+	entryFile   = workflowDir + "/o3.yml"
+	runner      = "ubuntu-latest"
+	// v6 (>= 6.0.3) detects SHA-256 repositories; older versions init a SHA-1 repository and
+	// fail with "mismatched algorithms: client sha1; server sha256".
+	checkout      = "actions/checkout@v6"
 	cacheAction   = "actions/cache@v4"
 	uploadAction  = "actions/upload-artifact@v4"
 	downAction    = "actions/download-artifact@v4"

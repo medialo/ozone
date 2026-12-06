@@ -38,7 +38,7 @@ jobs:
       O3_WATCH: apps/web libs/core services/api
       O3_API_VERSION: ${{ inputs.O3_API_VERSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - id: o3
@@ -69,7 +69,7 @@ jobs:
       O3_WEB_VERSION: ${{ needs.version.outputs.version }}
       O3_API_VERSION: ${{ inputs.O3_API_VERSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/cache@v4
         with:
           path: |
@@ -103,7 +103,7 @@ jobs:
       O3_WEB_VERSION: ${{ needs.version.outputs.version }}
       O3_API_VERSION: ${{ inputs.O3_API_VERSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/cache@v4
         with:
           path: |
@@ -147,7 +147,7 @@ jobs:
       O3_WEB_VERSION: ${{ needs.version.outputs.version }}
       O3_API_VERSION: ${{ inputs.O3_API_VERSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
         with:
           name: o3-web-build

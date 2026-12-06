@@ -34,7 +34,7 @@ jobs:
       O3_PR_NUMBER: ${{ github.event.pull_request.number }}
       O3_WATCH: libs/core services/api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - uses: hashicorp/vault-action@v3
@@ -72,7 +72,7 @@ jobs:
       O3_PR_NUMBER: ${{ github.event.pull_request.number }}
       O3_API_VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/cache@v4
         with:
           path: |
@@ -113,7 +113,7 @@ jobs:
       O3_PR_NUMBER: ${{ github.event.pull_request.number }}
       O3_API_VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/cache@v4
         with:
           path: |
@@ -164,7 +164,7 @@ jobs:
       O3_PR_NUMBER: ${{ github.event.pull_request.number }}
       O3_API_VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
         with:
           name: o3-api-build

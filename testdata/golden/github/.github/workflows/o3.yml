@@ -30,7 +30,7 @@ jobs:
       web: ${{ steps.changes.outputs.web }}
       versioning: ${{ steps.changes.outputs.versioning }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - id: changes
@@ -155,7 +155,7 @@ jobs:
       O3_INFRA_VERSION: ${{ needs.infra.outputs.version }}
       O3_API_CONTAINER_IMAGE: ${{ needs.api-container.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
         with:
           name: o3-infra-plan-staging
@@ -198,7 +198,7 @@ jobs:
       O3_INFRA_VERSION: ${{ needs.infra.outputs.version }}
       O3_API_CONTAINER_IMAGE: ${{ needs.api-container.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
         with:
           name: o3-infra-plan-prod
@@ -232,7 +232,7 @@ jobs:
       group: o3-previous
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - run: |
