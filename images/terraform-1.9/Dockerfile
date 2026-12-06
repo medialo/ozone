@@ -13,7 +13,7 @@ RUN apk add --no-cache curl \
  && unzip /tmp/tf.zip -d /tmp terraform
 
 FROM cgr.dev/chainguard/wolfi-base:latest
-RUN apk add --no-cache git curl
+RUN apk add --no-cache git curl libstdc++
 COPY --from=tf /tmp/terraform /usr/local/bin/terraform
 COPY --from=o3 / /
 COPY images/terraform-1.9/phases/ /usr/local/lib/o3/phases/

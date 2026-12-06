@@ -34,7 +34,7 @@ None.
 ## To set up
 
 - [ ] **github**: Allow GitHub Actions to push the branch o3/previous (o3-advance uses GITHUB_TOKEN with contents: write): do not protect it, or let github-actions[bot] bypass the rule.
-- [ ] **github**: Images run as job containers: JavaScript actions (checkout, cache, artifacts) need a glibc-based image with git (the catalogue images are Wolfi-based).
+- [ ] **github**: Images run as job containers: JavaScript actions (checkout, cache, artifacts) run there with GitHub's own node: the image needs glibc, libstdc++ and git (the catalogue images are Wolfi-based and have them).
 - [ ] **github**: Before the first pipeline (and to repair a broken image), run the workflow "o3 · bootstrap" from the Actions tab: it builds and pushes docker.io/o3hub/o3-base:1, docker.io/o3hub/docker-buildx:27, docker.io/o3hub/go:1.27.
 - [ ] **github**: To run chosen modules by hand, run the workflow "o3" with the input modules (comma-separated): what depends on them runs too, o3/previous does not move.
 - [ ] **github**: Create the repository secrets: DOCKERHUB_TOKEN, DOCKERHUB_USER (not available to pull requests from forks).

@@ -7,7 +7,7 @@ FROM docker:27-cli AS docker
 FROM docker/buildx-bin:latest AS buildx
 
 FROM cgr.dev/chainguard/wolfi-base:latest
-RUN apk add --no-cache git curl
+RUN apk add --no-cache git curl libstdc++
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=buildx /buildx /usr/libexec/docker/cli-plugins/docker-buildx
 COPY --from=o3 / /

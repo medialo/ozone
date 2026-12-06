@@ -114,7 +114,8 @@ COPY --from=o3hub/o3-base:1 / /
 COPY my-phases/ /usr/local/lib/o3/phases/
 ```
 
-as long as it has `sh`, `git` and the usual utilities (busybox is enough).
+as long as it has `sh`, `git` and the usual utilities (busybox is enough). On GitHub it also needs
+glibc and libstdc++: jobs run inside the image, and GitHub runs its actions there with its own node.
 
 | Image | Phases |
 |---|---|

@@ -976,7 +976,7 @@ func (g *gen) todos() {
 			add(fmt.Sprintf("Create the environment %q with required reviewers: GitHub has no manual job, the review is the promotion gate.", e.Name))
 		}
 	}
-	add("Images run as job containers: JavaScript actions (checkout, cache, artifacts) need a glibc-based image with git (the catalogue images are Wolfi-based).")
+	add("Images run as job containers: JavaScript actions (checkout, cache, artifacts) run there with GitHub's own node: the image needs glibc, libstdc++ and git (the catalogue images are Wolfi-based and have them).")
 	if boot := g.p.Bootstrapped(); len(boot) > 0 {
 		var refs []string
 		for _, m := range boot {
