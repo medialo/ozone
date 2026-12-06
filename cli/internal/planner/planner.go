@@ -64,6 +64,7 @@ func Build(d *descriptor.Descriptor, cat *catalog.Catalog, sources []string) (*m
 	}
 	p.links()
 	p.policies()
+	p.bootstrap(plan.ProjectEnv)
 	if len(p.errs) > 0 {
 		return nil, p.errs
 	}
@@ -176,6 +177,9 @@ func (p *planner) module(name string, m descriptor.Module) {
 	mod.Pull = p.registryUses(where+".pull.from", m.Pull.From, entry, false)
 	for _, c := range m.Consumes {
 		mod.Consumes = append(mod.Consumes, model.Consume{From: c.From, Phase: c.Phase, Files: c.Files})
+	}
+	if m.Bootstrap != nil {
+		mod.Bootstrap = m.Bootstrap.Tags
 	}
 	p.mods[name] = mod
 	p.entries[name] = entry
@@ -405,6 +409,46 @@ func (p *planner) policies() {
 		for _, ph := range mod.Phases {
 			if !imageAllowed(ph.Image, allowed) {
 				p.fail("modules.%s phase %s: image %q is not in policies.allowedRegistries %v", name, ph.Name, ph.Image, allowed)
+			}
+		}
+	}
+}
+
+// bootstrap checks the modules of the bootstrap run. That run builds images with docker alone,
+// outside the pipeline: no version job runs, so the only value another module can give is the
+// image another bootstrapped module has just pushed (${base.image} = <registry>/<name>:<tag>).
+func (p *planner) bootstrap(projectEnv []model.EnvVar) {
+	for _, name := range sortedKeys(p.mods) {
+		m := p.mods[name]
+		if len(m.Bootstrap) == 0 {
+			continue
+		}
+		where := "modules." + name + ".bootstrap"
+		if m.Dockerfile == "" {
+			p.fail("%s: only docker modules (tech.lang: docker) can be bootstrapped, %s is %s", where, name, m.Tech)
+			continue
+		}
+		docker := false
+		for _, r := range m.Publish {
+			docker = docker || r.Type == "docker"
+		}
+		if !docker {
+			p.fail("%s: the module must publish to a docker registry (publish.to), the bootstrap run pushes there", where)
+		}
+		for _, layer := range [][]model.EnvVar{m.BaseEnv, projectEnv, m.Env} {
+			for _, e := range layer {
+				if e.Name == "O3_IMAGE_NAME" && !e.Value.Literal() {
+					p.fail("%s: O3_IMAGE_NAME must be a plain value, the bootstrap run names the image before any job ran", where)
+				}
+				for _, r := range e.Value.Refs() {
+					if r.Kind != placeholder.KindOutput {
+						continue
+					}
+					owner := p.mods[p.mods[r.Module].Outputs[r.Output]]
+					if r.Output != "image" || owner == nil || len(owner.Bootstrap) == 0 {
+						p.fail("%s: env %s uses ${%s.%s}, which has no value in the bootstrap run: only the image of another bootstrapped module can be used", where, e.Name, r.Module, r.Output)
+					}
+				}
 			}
 		}
 	}

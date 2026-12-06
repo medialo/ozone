@@ -24,9 +24,10 @@ import (
 )
 
 const (
-	workflowDir = ".github/workflows"
-	entryFile   = workflowDir + "/o3.yml"
-	runner      = "ubuntu-latest"
+	workflowDir   = ".github/workflows"
+	entryFile     = workflowDir + "/o3.yml"
+	bootstrapFile = workflowDir + "/o3-bootstrap.yml"
+	runner        = "ubuntu-latest"
 	// v6 (>= 6.0.3) detects SHA-256 repositories; older versions init a SHA-1 repository and
 	// fail with "mismatched algorithms: client sha1; server sha256".
 	checkout      = "actions/checkout@v6"
@@ -65,6 +66,10 @@ func (Backend) Render(p *model.Plan, l limits.Profile) (*backend.Result, error) 
 		g.write(moduleFile(m), g.moduleWorkflow(m))
 	}
 	g.write(entryFile, g.entry())
+	if boot := p.Bootstrapped(); len(boot) > 0 {
+		g.write(bootstrapFile, g.bootstrap(boot))
+		g.res.Jobs++
+	}
 	g.todos()
 	if len(g.budget) > 0 {
 		return nil, &backend.BudgetError{Target: "github", Profile: l.Name, Problems: g.budget}
@@ -162,11 +167,18 @@ func (g *gen) entry() *y.Map {
 		"on", y.M(
 			"pull_request", y.M("types", y.S("opened", "synchronize", "reopened")),
 			"push", y.M("branches", branches),
-			"workflow_dispatch", y.M("inputs", y.M("full_build", y.M(
-				"description", "Build every module, ignoring o3/previous",
-				"type", "boolean",
-				"default", false,
-			))),
+			"workflow_dispatch", y.M("inputs", y.M(
+				"full_build", y.M(
+					"description", "Build every module, ignoring o3/previous",
+					"type", "boolean",
+					"default", false,
+				),
+				"modules", y.M(
+					"description", "Run only these modules, comma-separated, and what depends on them (o3/previous does not move)",
+					"type", "string",
+					"default", "",
+				),
+			)),
 		),
 		"permissions", y.M("contents", "read"),
 	)
@@ -194,10 +206,26 @@ func (g *gen) entry() *y.Map {
 func (g *gen) changes() *y.Map {
 	main := g.p.MainBranch
 	var lines []string
+	var names, cases []string
+	for _, m := range g.p.Modules {
+		names = append(names, m.Name)
+		cases = append(cases, `    `+m.Name+`) changed+="`+m.Path+`"$'\n' ;;`)
+	}
 	lines = append(lines,
 		`set -euo pipefail`,
-		`full=false; base=""`,
-		`if [ "$EVENT" = pull_request ]; then`,
+		`full=false; base=""; changed=""`,
+		// Modules forced by hand count as a change of their paths: what depends on them runs too.
+		`if [ -n "$MODULES" ]; then`,
+		`  for name in $(printf '%s' "$MODULES" | tr ',' ' '); do`,
+		`    case "$name" in`,
+	)
+	lines = append(lines, cases...)
+	lines = append(lines,
+		`    *) echo "o3: unknown module '$name' (modules: `+strings.Join(names, ", ")+`)"; exit 1 ;;`,
+		`    esac`,
+		`  done`,
+		`  echo "o3: modules run by hand: $MODULES"`,
+		`elif [ "$EVENT" = pull_request ]; then`,
 		`  git fetch --quiet origin "$BASE_REF"`,
 		`  base=$(git merge-base FETCH_HEAD HEAD)`,
 		`elif [ "$REF" = "refs/heads/`+main+`" ] && [ "$FULL_BUILD" != true ]; then`,
@@ -209,8 +237,7 @@ func (g *gen) changes() *y.Map {
 		`else`,
 		`  full=true`,
 		`fi`,
-		`changed=""`,
-		`[ "$full" = true ] || changed=$(git diff --name-only "$base" HEAD)`,
+		`[ "$full" = true ] || [ -z "$base" ] || changed=$(git diff --name-only "$base" HEAD)`,
 		`affected() {`,
 		`  [ "$full" = true ] && return 0`,
 		`  for p in "$@"; do`,
@@ -257,6 +284,7 @@ func (g *gen) changes() *y.Map {
 					"REF", "${{ github.ref }}",
 					"BASE_REF", "${{ github.base_ref }}",
 					"FULL_BUILD", "${{ inputs.full_build }}",
+					"MODULES", "${{ inputs.modules }}",
 				),
 				"run", y.Literal(strings.Join(lines, "\n")+"\n")),
 		),
@@ -300,7 +328,8 @@ func (g *gen) advance() *y.Map {
 	}, "\n")
 	return y.M(
 		"needs", needs,
-		"if", "github.event_name != 'pull_request' && github.ref == 'refs/heads/"+g.p.MainBranch+"'",
+		// A partial run (modules forced by hand) does not prove the commit green.
+		"if", "github.event_name != 'pull_request' && github.ref == 'refs/heads/"+g.p.MainBranch+"' && !inputs.modules",
 		"runs-on", runner,
 		"permissions", y.M("contents", "write"),
 		"concurrency", y.M("group", "o3-previous", "cancel-in-progress", false),
@@ -308,6 +337,42 @@ func (g *gen) advance() *y.Map {
 			y.M("uses", checkout, "with", y.M("fetch-depth", 0)),
 			y.M("run", y.Literal(script+"\n")),
 		),
+	)
+}
+
+// bootstrap is the manual run that builds the bootstrapped images with docker alone. It runs on
+// the runner itself, without container: the o3 images it builds may not exist yet.
+func (g *gen) bootstrap(mods []*model.Module) *y.Map {
+	ctx := &values{g: g, m: mods[0], boot: true}
+	var runs []*y.Map
+	for _, m := range mods {
+		ctx.m = m
+		script := backend.BootstrapScript(g.p, m, "$GITHUB_WORKSPACE", ctx.export)
+		runs = append(runs, y.M("name", "bootstrap "+m.Name, "shell", "sh",
+			"run", y.Literal("set -eu\n"+strings.Join(script, "\n")+"\n")))
+	}
+	steps := y.S(y.M("uses", checkout))
+	if v := ctx.vaultStep(); v != nil {
+		steps.Add(v)
+	}
+	for _, r := range runs {
+		steps.Add(r)
+	}
+	job := y.M("runs-on", runner)
+	if len(ctx.vault) > 0 {
+		job.Set("permissions", y.M("contents", "read", "id-token", "write"))
+	}
+	env := y.NewMap()
+	for _, v := range ctx.usedVars() {
+		env.Set(v[0], v[1])
+	}
+	job.Set("env", env)
+	job.Set("steps", steps)
+	return y.M(
+		"name", "o3 · bootstrap",
+		"on", "workflow_dispatch",
+		"permissions", y.M("contents", "read"),
+		"jobs", y.M("bootstrap", job),
 	)
 }
 
@@ -708,6 +773,7 @@ type values struct {
 	g     *gen
 	m     *model.Module
 	entry bool // promotion job in the entry workflow: values come from needs, not inputs
+	boot  bool // bootstrap run: an output is the image another bootstrapped module pushed
 	vars  map[string]string
 	vault map[string]placeholder.Ref
 }
@@ -778,6 +844,9 @@ func (c *values) ref(quoted bool) func(placeholder.Ref) string {
 		switch r.Kind {
 		case placeholder.KindOutput:
 			owner := c.g.p.Module(r.Module).Outputs[r.Output]
+			if c.boot {
+				return lit(backend.BootstrapRef(c.g.p, c.g.p.Module(owner)))
+			}
 			return "${" + c.outputVar(owner, r.Output) + "}"
 		case placeholder.KindSecret:
 			return "${" + c.secretVar(r) + "}"
@@ -907,7 +976,15 @@ func (g *gen) todos() {
 			add(fmt.Sprintf("Create the environment %q with required reviewers: GitHub has no manual job, the review is the promotion gate.", e.Name))
 		}
 	}
-	add("Images run as job containers: JavaScript actions (checkout, cache, artifacts) need a glibc-based image with git (o3-base is debian-slim).")
+	add("Images run as job containers: JavaScript actions (checkout, cache, artifacts) need a glibc-based image with git (the catalogue images are Wolfi-based).")
+	if boot := g.p.Bootstrapped(); len(boot) > 0 {
+		var refs []string
+		for _, m := range boot {
+			refs = append(refs, backend.BootstrapRef(g.p, m))
+		}
+		add("Before the first pipeline (and to repair a broken image), run the workflow \"o3 · bootstrap\" from the Actions tab: it builds and pushes " + strings.Join(refs, ", ") + ".")
+	}
+	add("To run chosen modules by hand, run the workflow \"o3\" with the input modules (comma-separated): what depends on them runs too, o3/previous does not move.")
 	var native []string
 	vault := false
 	for _, s := range g.p.Secrets {

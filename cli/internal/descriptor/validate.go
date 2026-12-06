@@ -13,6 +13,7 @@ import (
 
 var (
 	nameRe      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+	dockerTagRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$`)
 	knownTarget = map[string]bool{"github": true, "gitlab": true}
 	secretTypes = map[string]bool{"native": true, "vault": true, "aws-secrets-manager": true, "gcp-secret-manager": true, "azure-key-vault": true}
 	regTypes    = map[string]bool{"docker": true, "npm": true, "maven": true, "pypi": true, "generic": true}
@@ -239,6 +240,16 @@ func (c *collector) modules() {
 				c.relPath(p+".containerize.dockerfile", m.Containerize.Dockerfile)
 			}
 			c.registryRefs(p+".containerize.publish.to", m.Containerize.Publish.To)
+		}
+		if m.Bootstrap != nil {
+			if len(m.Bootstrap.Tags) == 0 {
+				c.add(p+".bootstrap.tags", "at least one tag is required: the tags your jobs pull")
+			}
+			for i, t := range m.Bootstrap.Tags {
+				if !dockerTagRe.MatchString(t) {
+					c.add(fmt.Sprintf("%s.bootstrap.tags[%d]", p, i), "%q is not a valid docker tag", t)
+				}
+			}
 		}
 	}
 }

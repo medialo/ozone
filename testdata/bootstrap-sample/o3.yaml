@@ -1,0 +1,32 @@
+# A repository whose CI runs on images it builds itself: base and tool are bootstrapped.
+project:
+  name: demo
+
+secretSources:
+  gh: { type: native }
+
+registries:
+  hub:
+    type: docker
+    url: docker.io/demo
+    auth: { user: "${secret:gh:HUB_USER}", token: "${secret:gh:HUB_TOKEN}" }
+
+modules:
+  base:
+    path: images/base
+    tech: { lang: docker }
+    publish: { to: [hub] }
+    env: { O3_IMAGE_NAME: demo-base }
+    bootstrap: { tags: ["1"] }
+
+  tool:
+    path: images/tool
+    tech: { lang: docker }
+    publish: { to: [hub] }
+    consumes: [{ from: base, phase: build, files: [image.tar] }]
+    env: { BASE_IMAGE: "${base.image}" }
+    bootstrap: { tags: ["2", latest] }
+
+  app:
+    path: app
+    tech: { lang: go }

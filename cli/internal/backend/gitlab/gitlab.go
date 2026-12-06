@@ -11,6 +11,7 @@ package gitlab
 import (
 	"fmt"
 	"path"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -33,6 +34,9 @@ const (
 	stageAdvance = "o3-advance"
 	mrCond       = `$CI_PIPELINE_SOURCE == "merge_request_event"`
 	fullBuild    = `$O3_FULL_BUILD == "true"`
+	bootCond     = `$O3_BOOTSTRAP == "true"`
+	forcedVar    = "$O3_MODULES" // true when set and not empty
+	dockerCLI    = "docker:27-cli"
 )
 
 type Backend struct{}
@@ -152,18 +156,70 @@ func (g *gen) entry() *y.Map {
 	for _, b := range g.p.Branches {
 		wf.Add(y.M("if", branchCond(b), "variables", y.M("O3_VERSIONING", b.Versioning)))
 	}
+	vars := y.M(
+		"O3_PROJECT", g.p.Project,
+		"O3_ROOT", "$CI_PROJECT_DIR",
+		"O3_FULL_BUILD", y.M("value", "false", "description", "true: build every module, ignoring o3/previous"),
+		"O3_MODULES", y.M("value", "", "description", "Run only these modules, comma-separated, and what depends on them (o3/previous does not move)"),
+	)
+	boot := g.p.Bootstrapped()
+	if len(boot) > 0 {
+		vars.Set("O3_BOOTSTRAP", y.M("value", "false", "description", "true: only build and push the bootstrap images, with docker alone"))
+	}
 	root := y.M(
 		"workflow", y.M("rules", wf),
 		"stages", y.S(stageModules, stageDeploy, stageAdvance),
-		"variables", y.M(
-			"O3_PROJECT", g.p.Project,
-			"O3_ROOT", "$CI_PROJECT_DIR",
-			"O3_FULL_BUILD", y.M("value", "false", "description", "true: build every module, ignoring o3/previous"),
-		),
+		"variables", vars,
 		"include", y.S(y.M("local", moduleDir+"/*.yml")),
 	)
 	root.Set("o3:advance", g.advanceJob())
+	if len(boot) > 0 {
+		root.Set("o3:bootstrap", g.bootstrapJob(boot))
+	}
 	return root
+}
+
+// bootstrapJob builds the bootstrapped images with docker alone (docker:27-cli and dind): the o3
+// images it builds may not exist yet. It only runs in a pipeline started with O3_BOOTSTRAP=true.
+func (g *gen) bootstrapJob(mods []*model.Module) *y.Map {
+	sc := &scope{g: g, m: mods[0], boot: true}
+	var script []string
+	for _, m := range mods {
+		sc.m = m
+		script = append(script, backend.BootstrapScript(g.p, m, "$CI_PROJECT_DIR", sc.exportValue)...)
+	}
+	vars := y.M("DOCKER_HOST", "tcp://docker:2375", "DOCKER_TLS_CERTDIR", "")
+	body := y.M("stage", stageModules, "image", dockerCLI, "services", y.S(dindImage), "variables", vars)
+	if idt, secrets := sc.secretsBlock(); secrets != nil {
+		body.Set("id_tokens", idt)
+		body.Set("secrets", secrets)
+		for _, kv := range sc.vaultVars() {
+			vars.Set(kv[0], kv[1])
+		}
+	}
+	body.Set("script", script)
+	body.Set("rules", y.S(y.M("if", bootCond)))
+	g.res.Jobs++
+	return body
+}
+
+// never keeps a job out of special pipelines: the bootstrap run, and (forced) runs by hand.
+func (g *gen) neverRules(rules *y.Seq, forced bool) {
+	if len(g.p.Bootstrapped()) > 0 {
+		rules.Add(y.M("if", bootCond, "when", "never"))
+	}
+	if forced {
+		rules.Add(y.M("if", forcedVar, "when", "never"))
+	}
+}
+
+// forcedCond matches a pipeline run by hand with O3_MODULES naming a module that makes m run.
+func (g *gen) forcedCond(m *model.Module) string {
+	names := backend.ForcedBy(g.p, m)
+	for i, n := range names {
+		names[i] = regexp.QuoteMeta(n)
+	}
+	return forcedVar + ` =~ /(^|,) *(` + strings.Join(names, "|") + `) *(,|$)/`
 }
 
 // advanceJob moves o3/previous to this commit once every automatic job succeeded
@@ -191,9 +247,16 @@ func (g *gen) advanceJob() *y.Map {
 		"image", baseImage,
 		"variables", y.M("GIT_DEPTH", "0"),
 		"resource_group", "o3-previous",
-		"rules", y.S(y.M("if", branchCond(main))),
+		"rules", g.advanceRules(main),
 		"script", y.S(y.Literal(script+"\n")),
 	)
+}
+
+// A partial run (modules forced by hand) does not prove the commit green.
+func (g *gen) advanceRules(main model.Branch) *y.Seq {
+	rules := y.S()
+	g.neverRules(rules, true)
+	return rules.Add(y.M("if", branchCond(main)))
 }
 
 // --- module jobs ---
@@ -466,12 +529,21 @@ func (g *gen) rules(m *model.Module, ph *model.Phase, runs backend.Runs) *y.Seq 
 		}
 		return r
 	}
+	g.neverRules(rules, false)
 	if runs.MR {
 		if ph.Always {
 			rules.Add(y.M("if", mrCond))
 		} else {
 			rules.Add(y.M("if", mrCond, "changes", y.M("paths", paths)))
 		}
+	}
+	if !ph.Always && len(runs.Branches) > 0 {
+		// Run by hand with O3_MODULES: the named modules and what depends on them, nothing else.
+		forced := g.forcedCond(m)
+		for _, br := range runs.Branches {
+			rules.Add(when(y.M("if", branchCond(br.Branch)+" && "+forced), br.Manual))
+		}
+		rules.Add(y.M("if", forcedVar, "when", "never"))
 	}
 	for _, br := range runs.Branches {
 		cond := branchCond(br.Branch)
@@ -511,6 +583,7 @@ func (g *gen) cache(m *model.Module) *y.Map {
 type scope struct {
 	g       *gen
 	m       *model.Module
+	boot    bool                       // bootstrap run: an output is the image another bootstrapped module pushed
 	secrets map[string]placeholder.Ref // by variable name
 }
 
@@ -539,6 +612,9 @@ func (s *scope) ref(quoted bool) func(placeholder.Ref) string {
 			owner := s.g.p.Module(r.Module).Outputs[r.Output]
 			if owner == "" {
 				owner = r.Module
+			}
+			if s.boot {
+				return lit(backend.BootstrapRef(s.g.p, s.g.p.Module(owner)))
 			}
 			return "${" + model.OutputVar(owner, r.Output) + "}"
 		case placeholder.KindSecret:
@@ -698,6 +774,15 @@ func (g *gen) todos() {
 	if docker {
 		add("Docker modules use docker:dind: the runner must allow privileged containers.")
 	}
+	if boot := g.p.Bootstrapped(); len(boot) > 0 {
+		var refs []string
+		for _, m := range boot {
+			refs = append(refs, backend.BootstrapRef(g.p, m))
+		}
+		add("Before the first pipeline (and to repair a broken image), run a pipeline on " + g.p.MainBranch +
+			" with the variable O3_BOOTSTRAP=true (Build > Pipelines > Run pipeline): it builds and pushes " + strings.Join(refs, ", ") + ".")
+	}
+	add("To run chosen modules by hand, run a pipeline with the variable O3_MODULES (comma-separated): what depends on them runs too, o3/previous does not move.")
 	var native []string
 	vault := false
 	for _, s := range g.p.Secrets {

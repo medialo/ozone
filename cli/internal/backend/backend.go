@@ -5,6 +5,7 @@ package backend
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"o3/internal/limits"
@@ -147,6 +148,113 @@ func RegistryLines(listVar string, regs []model.RegistryUse, withAuth bool, expo
 		}
 	}
 	return append([]string{`export ` + listVar + `="` + strings.Join(ids, " ") + `"`}, out...)
+}
+
+// --- bootstrap run ---
+
+// BootstrapName is the repository name the bootstrap run pushes: the module's O3_IMAGE_NAME
+// (a plain value, checked by the planner), else DockerImageName.
+func BootstrapName(p *model.Plan, m *model.Module) string {
+	name := DockerImageName(m)
+	for _, layer := range [][]model.EnvVar{m.BaseEnv, p.ProjectEnv, m.Env} {
+		for _, e := range layer {
+			if e.Name == "O3_IMAGE_NAME" && e.Value.Literal() {
+				name = e.Value.Render(nil)
+			}
+		}
+	}
+	return name
+}
+
+func dockerRegistries(regs []model.RegistryUse) []model.RegistryUse {
+	var out []model.RegistryUse
+	for _, r := range regs {
+		if r.Type == "docker" {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// BootstrapRef is what ${m.image} means in the bootstrap run: the image just pushed to the
+// module's first docker registry, under its first bootstrap tag.
+func BootstrapRef(p *model.Plan, m *model.Module) string {
+	return dockerRegistries(m.Publish)[0].URL + "/" + BootstrapName(p, m) + ":" + m.Bootstrap[0]
+}
+
+func registryHost(url string) string {
+	if _, rest, ok := strings.Cut(url, "://"); ok {
+		url = rest
+	}
+	host, _, _ := strings.Cut(url, "/")
+	return host
+}
+
+// BootstrapScript builds and pushes one module's image with docker alone: no o3 image is needed,
+// which is the point. root is the repository root variable of the platform. export renders a
+// value; output references must resolve to BootstrapRef (the planner allows nothing else).
+func BootstrapScript(p *model.Plan, m *model.Module, root string, export func(string, model.Value) string) []string {
+	script := []string{
+		`echo "o3: bootstrap ` + m.Name + `"`,
+		`cd "` + root + `"`,
+		`export O3_PROJECT="` + ShellQuote(p.Project) + `" O3_MODULE="` + m.Name + `" O3_VERSION="bootstrap"`,
+	}
+	for _, layer := range [][]model.EnvVar{m.BaseEnv, p.ProjectEnv, m.Env} {
+		for _, e := range layer {
+			script = append(script, export(e.Name, e.Value))
+		}
+	}
+	publish := dockerRegistries(m.Publish)
+	regs := append(append([]model.RegistryUse{}, publish...), dockerRegistries(m.Pull)...)
+	for _, r := range regs {
+		pre := "O3_REGISTRY_" + model.EnvName(r.ID) + "_"
+		fields := map[string]bool{}
+		for _, a := range r.Auth {
+			script = append(script, export(pre+model.EnvName(a.Name), a.Value))
+			fields[model.EnvName(a.Name)] = true
+		}
+		if fields["USER"] && fields["TOKEN"] {
+			script = append(script, `printf '%s' "$`+pre+`TOKEN" | docker login "`+registryHost(r.URL)+`" -u "$`+pre+`USER" --password-stdin`)
+		}
+	}
+	name := BootstrapName(p, m)
+	var refs []string
+	for _, r := range publish {
+		for _, t := range m.Bootstrap {
+			refs = append(refs, r.URL+"/"+name+":"+t)
+		}
+	}
+	build := `docker build -f "` + m.Dockerfile + `" --build-arg O3_PROJECT --build-arg O3_MODULE --build-arg O3_VERSION`
+	for _, e := range m.Env {
+		build += " --build-arg " + e.Name
+	}
+	for _, ref := range refs {
+		build += ` -t "` + ShellQuote(ref) + `"`
+	}
+	script = append(script, build+" .")
+	for _, ref := range refs {
+		script = append(script, `docker push "`+ShellQuote(ref)+`"`)
+	}
+	return script
+}
+
+// --- modules forced by hand ---
+
+// ForcedBy lists the modules that, when forced by hand, make m run: the modules whose path lies
+// in m's watched paths (itself, its dependencies, its consumers without registry). It is the
+// same rule as a change: forcing a module counts as a change of its path.
+func ForcedBy(p *model.Plan, m *model.Module) []string {
+	var out []string
+	for _, x := range p.Modules {
+		for _, w := range m.Watched {
+			if x.Path == w || strings.HasPrefix(x.Path, w+"/") {
+				out = append(out, x.Name)
+				break
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // EnvRun is one environment a push to a branch deploys to.

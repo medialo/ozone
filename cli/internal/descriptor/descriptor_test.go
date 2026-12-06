@@ -32,6 +32,8 @@ func TestDiagnostics(t *testing.T) {
 		{"add without after", "project: {name: x}\ntargets: [github]\nmodules:\n  a: {path: a, tech: {lang: go}, add: [{name: e2e}]}\n", "after: is required"},
 		{"unknown env in branch", "project: {name: x}\ntargets: [github]\nbranches: {main: {deploy: [dev]}}\nmodules:\n  a: {path: a, tech: {lang: go}}\n", `unknown environment "dev"`},
 		{"reserved name", "project: {name: x}\ntargets: [github]\nmodules:\n  project: {path: a, tech: {lang: go}}\n", "reserved name"},
+		{"bootstrap without tags", "project: {name: x}\ntargets: [github]\nmodules:\n  a: {path: a, tech: {lang: docker}, bootstrap: {}}\n", "bootstrap.tags: at least one tag is required"},
+		{"bootstrap bad tag", "project: {name: x}\ntargets: [github]\nmodules:\n  a: {path: a, tech: {lang: docker}, bootstrap: {tags: [\"1+x\"]}}\n", `"1+x" is not a valid docker tag`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

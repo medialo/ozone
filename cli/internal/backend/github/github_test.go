@@ -36,6 +36,83 @@ func samplePlan(t *testing.T) *model.Plan {
 	return p
 }
 
+func renderFile(t *testing.T, descriptor string) *backend.Result {
+	t.Helper()
+	r, err := config.Load(config.Options{Descriptor: descriptor, NoGlobal: true, Targets: []string{"github"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := planner.Build(r.Descriptor, r.Catalog, []string{"test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, _ := limits.For("github", "", limits.Overrides{})
+	res, err := Backend{}.Render(p, l)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+func file(t *testing.T, res *backend.Result, path string) string {
+	t.Helper()
+	for _, f := range res.Files {
+		if f.Path == path {
+			return string(f.Content)
+		}
+	}
+	t.Fatalf("%s not generated", path)
+	return ""
+}
+
+func TestBootstrap(t *testing.T) {
+	res := renderFile(t, "../../../../testdata/bootstrap-sample/o3.yaml")
+	boot := file(t, res, ".github/workflows/o3-bootstrap.yml")
+	for _, want := range []string{
+		"on: workflow_dispatch",
+		"HUB_TOKEN: ${{ secrets.HUB_TOKEN }}",
+		`docker login "docker.io" -u "$O3_REGISTRY_HUB_USER" --password-stdin`,
+		// tool is built FROM the base image the same run has just built
+		`export BASE_IMAGE="docker.io/demo/demo-base:1"`,
+		`docker build -f "images/tool/Dockerfile" --build-arg O3_PROJECT --build-arg O3_MODULE --build-arg O3_VERSION --build-arg BASE_IMAGE -t "docker.io/demo/tool:2" -t "docker.io/demo/tool:latest" .`,
+		`docker push "docker.io/demo/tool:latest"`,
+	} {
+		if !strings.Contains(boot, want) {
+			t.Errorf("bootstrap workflow lacks %q", want)
+		}
+	}
+	if strings.Contains(boot, "container:") {
+		t.Error("the bootstrap job must run on the runner, not in an o3 image")
+	}
+	if strings.Index(boot, "bootstrap base") > strings.Index(boot, "bootstrap tool") {
+		t.Error("base must be built before tool, which is FROM it")
+	}
+
+	entry := file(t, res, ".github/workflows/o3.yml")
+	for _, want := range []string{
+		"MODULES: ${{ inputs.modules }}",
+		`tool) changed+="images/tool"$'\n' ;;`,
+		`*) echo "o3: unknown module '$name' (modules: app, base, tool)"; exit 1 ;;`,
+		"&& !inputs.modules",
+	} {
+		if !strings.Contains(entry, want) {
+			t.Errorf("entry workflow lacks %q", want)
+		}
+	}
+}
+
+func TestNoBootstrapWorkflowWithoutBootstrap(t *testing.T) {
+	_, res, err := render(t, limits.Overrides{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range res.Files {
+		if strings.HasSuffix(f.Path, "o3-bootstrap.yml") {
+			t.Fatal("bootstrap workflow generated without bootstrapped modules")
+		}
+	}
+}
+
 func render(t *testing.T, o limits.Overrides) (*model.Plan, *backend.Result, error) {
 	t.Helper()
 	p := samplePlan(t)

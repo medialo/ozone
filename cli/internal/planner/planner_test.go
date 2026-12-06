@@ -159,6 +159,42 @@ modules:
 	}
 }
 
+func TestBootstrap(t *testing.T) {
+	const regs = `secretSources: {gh: {type: native}}
+registries: {hub: {type: docker, url: docker.io/x}, art: {type: maven, url: https://a}}
+`
+	p := mustPlan(t, head+regs+`modules:
+  base: {path: b, tech: {lang: docker}, publish: {to: [hub]}, bootstrap: {tags: ["1"]}}
+  tool: {path: t, tech: {lang: docker}, publish: {to: [hub]}, env: {BASE_IMAGE: "${base.image}"}, bootstrap: {tags: ["2"]}}
+  app:  {path: a, tech: {lang: go}}
+`)
+	var got []string
+	for _, m := range p.Bootstrapped() {
+		got = append(got, m.Name)
+	}
+	if !slices.Equal(got, []string{"base", "tool"}) {
+		t.Fatalf("bootstrapped = %v, want [base tool] in build order", got)
+	}
+
+	errs := []struct{ name, modules, want string }{
+		{"not docker", `  a: {path: a, tech: {lang: go}, bootstrap: {tags: ["1"]}}`, "only docker modules"},
+		{"no docker registry", `  a: {path: a, tech: {lang: docker}, bootstrap: {tags: ["1"]}}`, "must publish to a docker registry"},
+		{"version ref", `  base: {path: b, tech: {lang: docker}, publish: {to: [hub]}, bootstrap: {tags: ["1"]}}
+  a: {path: a, tech: {lang: docker}, publish: {to: [hub]}, env: {V: "${base.version}"}, bootstrap: {tags: ["1"]}}`, "uses ${base.version}, which has no value in the bootstrap run"},
+		{"ref to a module not bootstrapped", `  base: {path: b, tech: {lang: docker}, publish: {to: [hub]}}
+  a: {path: a, tech: {lang: docker}, publish: {to: [hub]}, env: {B: "${base.image}"}, bootstrap: {tags: ["1"]}}`, "uses ${base.image}"},
+		{"computed name", `  a: {path: a, tech: {lang: docker}, publish: {to: [hub]}, env: {O3_IMAGE_NAME: "${project.name}"}, bootstrap: {tags: ["1"]}}`, "O3_IMAGE_NAME must be a plain value"},
+	}
+	for _, tc := range errs {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := plan(t, head+regs+"modules:\n"+tc.modules+"\n")
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("error %v does not contain %q", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestProducerWithoutRegistryIsForced(t *testing.T) {
 	p := mustPlan(t, head+`registries: {hub: {type: docker, url: docker.io/x}, art: {type: maven, url: https://a}}
 modules:

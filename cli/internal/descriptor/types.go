@@ -83,6 +83,14 @@ type Module struct {
 	Containerize *Containerize     `yaml:"containerize"`
 	Publish      Publish           `yaml:"publish"`
 	Pull         Pull              `yaml:"pull"`
+	Bootstrap    *Bootstrap        `yaml:"bootstrap"` // docker modules: built by the bootstrap run
+}
+
+// Bootstrap puts a docker module in the bootstrap run: a manual run that builds and pushes the
+// image with docker alone, for images the CI's own jobs run on (they cannot build themselves
+// the first time).
+type Bootstrap struct {
+	Tags []string `yaml:"tags"` // tags pushed, the ones the jobs reference (e.g. "1" for o3-base:1)
 }
 
 type VersionSpec struct {

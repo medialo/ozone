@@ -68,6 +68,10 @@ infra:lint:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -126,6 +130,9 @@ infra:plan:dev:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -183,6 +190,10 @@ infra:plan:staging:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -242,6 +253,10 @@ infra:plan:prod:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -285,6 +300,9 @@ infra:apply:dev:
     - export API_IMAGE="${O3_API_CONTAINER_IMAGE}"
     - o3 apply
   rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -328,6 +346,14 @@ infra:apply:staging:
     - export API_IMAGE="${O3_API_CONTAINER_IMAGE}"
     - o3 apply
   rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+      when: manual
+      allow_failure: true
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+      when: manual
+      allow_failure: true
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
       when: manual
       allow_failure: true
@@ -379,6 +405,14 @@ infra:apply:prod:
     - export API_IMAGE="${O3_API_CONTAINER_IMAGE}"
     - o3 apply
   rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+      when: manual
+      allow_failure: true
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(api|api-container|infra|lib) *(,|$)/
+      when: manual
+      allow_failure: true
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
       when: manual
       allow_failure: true

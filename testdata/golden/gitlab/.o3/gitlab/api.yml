@@ -85,6 +85,10 @@ api:lint:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(api|api-container|lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -147,6 +151,10 @@ api:build:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(api|api-container|lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -205,6 +213,10 @@ api:test:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(api|api-container|lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(api|api-container|lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:

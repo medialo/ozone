@@ -55,6 +55,10 @@ lib:lint:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -103,6 +107,10 @@ lib:build:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -147,6 +155,10 @@ lib:test:
           - .gitlab-ci.yml
           - .o3/gitlab/**/*
           - .tool-versions
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
@@ -198,6 +210,10 @@ lib:publish:
     - export O3_REGISTRY_ARTIFACTORY_TOKEN="${O3_SECRET_VAULT_CI_JFROG_TOKEN}"
     - o3 publish
   rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $O3_MODULES =~ /(^|,) *(lib) *(,|$)/
+    - if: $CI_COMMIT_BRANCH =~ /^release\/.*$/ && $O3_MODULES =~ /(^|,) *(lib) *(,|$)/
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $O3_FULL_BUILD == "true"
     - if: $CI_COMMIT_BRANCH == "main"
       changes:

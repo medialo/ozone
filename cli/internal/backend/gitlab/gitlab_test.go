@@ -37,6 +37,50 @@ func samplePlan(t *testing.T) *model.Plan {
 	return p
 }
 
+func TestBootstrapAndForcedModules(t *testing.T) {
+	r, err := config.Load(config.Options{Descriptor: "../../../../testdata/bootstrap-sample/o3.yaml", NoGlobal: true, Targets: []string{"gitlab"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := planner.Build(r.Descriptor, r.Catalog, []string{"test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := Backend{}.Render(p, profile(t, limits.Overrides{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{}
+	for _, f := range res.Files {
+		files[f.Path] = string(f.Content)
+	}
+	entry := files[".gitlab-ci.yml"]
+	for _, want := range []string{
+		"o3:bootstrap:",
+		"image: docker:27-cli",
+		`- if: $O3_BOOTSTRAP == "true"`,
+		`export BASE_IMAGE="docker.io/demo/demo-base:1"`,
+		`printf '%s' "$O3_REGISTRY_HUB_TOKEN" | docker login "docker.io" -u "$O3_REGISTRY_HUB_USER" --password-stdin`,
+		`docker push "docker.io/demo/demo-base:1"`,
+		"O3_MODULES:",
+	} {
+		if !strings.Contains(entry, want) {
+			t.Errorf(".gitlab-ci.yml lacks %q", want)
+		}
+	}
+	// tool runs when base or tool is forced; app only when app is.
+	tool, app := files[".o3/gitlab/tool.yml"], files[".o3/gitlab/app.yml"]
+	if !strings.Contains(tool, `$O3_MODULES =~ /(^|,) *(base|tool) *(,|$)/`) {
+		t.Errorf("tool jobs do not run when base is forced:\n%s", tool)
+	}
+	if !strings.Contains(app, `$O3_MODULES =~ /(^|,) *(app) *(,|$)/`) {
+		t.Errorf("app jobs: wrong forced rule")
+	}
+	if strings.Count(tool, `if: $O3_BOOTSTRAP == "true"`) != strings.Count(tool, "rules:") {
+		t.Error("every job must stay out of the bootstrap pipeline")
+	}
+}
+
 func profile(t *testing.T, o limits.Overrides) limits.Profile {
 	l, err := limits.For("gitlab", "", o)
 	if err != nil {

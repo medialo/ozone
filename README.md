@@ -57,6 +57,28 @@ A module can `skip` inherited phases, `override` one by name, `add` its own (`af
 `consumes` files declared in another module's `produces`, inherit a version (`version.from`),
 and publish (`publish.to`) or pull (`pull.from`) through registries.
 
+## Running by hand
+
+- **Chosen modules**: run the `o3` workflow with the input `modules: api,web` (GitLab: a pipeline
+  with `O3_MODULES=api,web`). The named modules run as if their code had changed, so what depends
+  on them runs too. `o3/previous` does not move: a partial run proves nothing about the commit.
+- **Bootstrap**: when your CI's jobs run on images the same CI builds, those images cannot build
+  themselves the first time. Mark them:
+
+  ```yaml
+  modules:
+    my-base-image:
+      path: images/base
+      tech: { lang: docker }
+      publish: { to: [dockerhub] }
+      bootstrap: { tags: ["1"] }      # the tags your jobs pull
+  ```
+
+  o3 then generates a manual run (`o3 · bootstrap` on GitHub, a pipeline with
+  `O3_BOOTSTRAP=true` on GitLab). It builds and pushes those images with docker alone, in
+  dependency order. In that run, `${my-base-image.image}` is the image it has just pushed. Run it
+  once before the first pipeline, and again to repair a broken image.
+
 ## How it works
 
 ```
@@ -112,7 +134,7 @@ cannot be used.
 
 ```
 cli/          the Go CLI (official catalogue and limits profiles embedded)
-images/       o3-base and the catalogue images; bootstrap.sh for the first push
+images/       o3-base and the catalogue images
 testdata/     a sample monorepo and the golden files of both backends
 o3.yaml       o3 builds itself
 ```

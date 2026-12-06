@@ -1,6 +1,6 @@
 # o3 describes its own repository: the CLI and the images of the official catalogue.
 # Bootstrap (decision Q46): o3's jobs run on the images it publishes. Before the first pipeline,
-# push base, docker-buildx and go once by hand: images/bootstrap.sh.
+# run the workflow "o3 · bootstrap": it builds base, docker-buildx and go with docker alone.
 project:
   name: o3
 
@@ -30,6 +30,7 @@ modules:
     tech: { lang: docker }
     publish: { to: [dockerhub] }
     env: { O3_IMAGE_NAME: o3-base, O3_DOCKER_TAGS: "1" }
+    bootstrap: { tags: ["1"] }
     add:
       - name: contract-test
         after: build
@@ -57,6 +58,7 @@ modules:
     publish: { to: [dockerhub] }
     consumes: [{ from: base, phase: build, files: [image.tar] }]
     env: { BASE_IMAGE: "${base.image}", O3_IMAGE_NAME: go, O3_DOCKER_TAGS: "1.27" }
+    bootstrap: { tags: ["1.27"] }   # the cli's jobs run on it
 
   terraform-1-9:
     path: images/terraform-1.9
@@ -71,3 +73,4 @@ modules:
     publish: { to: [dockerhub] }
     consumes: [{ from: base, phase: build, files: [image.tar] }]
     env: { BASE_IMAGE: "${base.image}", O3_IMAGE_NAME: docker-buildx, O3_DOCKER_TAGS: "27" }
+    bootstrap: { tags: ["27"] }     # every image's jobs run on it

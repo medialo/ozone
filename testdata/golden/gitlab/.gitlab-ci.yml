@@ -22,6 +22,9 @@ variables:
   O3_FULL_BUILD:
     value: "false"
     description: 'true: build every module, ignoring o3/previous'
+  O3_MODULES:
+    value: ""
+    description: Run only these modules, comma-separated, and what depends on them (o3/previous does not move)
 include:
   - local: .o3/gitlab/*.yml
 o3:advance:
@@ -31,6 +34,8 @@ o3:advance:
     GIT_DEPTH: "0"
   resource_group: o3-previous
   rules:
+    - if: $O3_MODULES
+      when: never
     - if: $CI_COMMIT_BRANCH == "main"
   script:
     - |

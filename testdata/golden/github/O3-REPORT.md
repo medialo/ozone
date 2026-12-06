@@ -36,6 +36,7 @@ None.
 - [ ] **github**: Allow GitHub Actions to push the branch o3/previous (o3-advance uses GITHUB_TOKEN with contents: write): do not protect it, or let github-actions[bot] bypass the rule.
 - [ ] **github**: Create the environment "staging" with required reviewers: GitHub has no manual job, the review is the promotion gate.
 - [ ] **github**: Create the environment "prod" with required reviewers: GitHub has no manual job, the review is the promotion gate.
-- [ ] **github**: Images run as job containers: JavaScript actions (checkout, cache, artifacts) need a glibc-based image with git (o3-base is debian-slim).
+- [ ] **github**: Images run as job containers: JavaScript actions (checkout, cache, artifacts) need a glibc-based image with git (the catalogue images are Wolfi-based).
+- [ ] **github**: To run chosen modules by hand, run the workflow "o3" with the input modules (comma-separated): what depends on them runs too, o3/previous does not move.
 - [ ] **github**: Create the repository secrets: DOCKERHUB_TOKEN, DOCKERHUB_USER (not available to pull requests from forks).
 - [ ] **github**: Configure Vault's JWT auth to trust GitHub OIDC (https://token.actions.githubusercontent.com) for the roles in o3.yaml.

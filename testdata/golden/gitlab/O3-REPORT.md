@@ -38,5 +38,6 @@ None.
 - [ ] **gitlab**: Protect the environment "staging" and set its approvers (Settings > CI/CD > Protected environments).
 - [ ] **gitlab**: Protect the environment "prod" and set its approvers (Settings > CI/CD > Protected environments).
 - [ ] **gitlab**: Docker modules use docker:dind: the runner must allow privileged containers.
+- [ ] **gitlab**: To run chosen modules by hand, run a pipeline with the variable O3_MODULES (comma-separated): what depends on them runs too, o3/previous does not move.
 - [ ] **gitlab**: Create the CI/CD variables: DOCKERHUB_TOKEN, DOCKERHUB_USER.
 - [ ] **gitlab**: Vault secrets use GitLab's native integration (Premium tier). The server URL and role come from o3.yaml; configure Vault's JWT auth to trust this GitLab instance (bound_audiences = the Vault url).
