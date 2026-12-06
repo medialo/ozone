@@ -1,0 +1,5 @@
+. /usr/local/lib/o3/phases/_tf.sh
+plan="plan-$O3_ENVIRONMENT.tfplan"
+[ -f "$plan" ] || o3_fail 65 "$plan not found: apply only runs a plan made by the plan phase"
+o3_tf_env
+terraform apply "$plan"

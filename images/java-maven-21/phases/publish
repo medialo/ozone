@@ -1,0 +1,21 @@
+# Deploys the exact version to every maven registry of publish.to. The pom is rewritten in the
+# job's checkout only (versions:set), never committed.
+. /usr/local/lib/o3/phases/_maven.sh
+o3_require O3_VERSION O3_PUBLISH_TO
+settings="$HOME/.m2/o3-settings.xml"
+mkdir -p "$(dirname "$settings")"
+o3_mvn -q versions:set -DnewVersion="$O3_VERSION" -DgenerateBackupPoms=false
+for id in $O3_PUBLISH_TO; do
+	[ "$(o3_reg "$id" TYPE)" = maven ] || o3_fail 65 "registry $id is not a maven registry"
+	url=$(o3_reg "$id" URL)
+	cat >"$settings" <<EOF
+<settings><servers><server>
+  <id>o3-$id</id>
+  <username>$(o3_reg "$id" USER)</username>
+  <password>$(o3_reg "$id" TOKEN)</password>
+</server></servers></settings>
+EOF
+	o3_log "deploying $O3_VERSION to $id ($url)"
+	o3_mvn -s "$settings" deploy -DskipTests -DaltDeploymentRepository="o3-$id::$url"
+done
+rm -f "$settings"

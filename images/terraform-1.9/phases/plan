@@ -1,0 +1,4 @@
+# The plan file is the phase's produces (plan-*.tfplan): apply uses exactly this plan.
+. /usr/local/lib/o3/phases/_tf.sh
+o3_tf_env
+terraform plan -out="plan-$O3_ENVIRONMENT.tfplan"

@@ -1,0 +1,26 @@
+#!/bin/sh
+# o3 dispatcher: `o3 <phase>` runs one phase of the o3 image contract,
+# `o3 --contract` describes the image. Phase scripts live in $O3_PHASES_DIR.
+set -eu
+. /usr/local/lib/o3/o3.sh
+
+case "${1:-}" in
+--contract)
+	o3_contract
+	exit 0
+	;;
+"" | -h | --help)
+	echo "usage: o3 <phase> | o3 --contract" >&2
+	exit 2
+	;;
+esac
+
+phase=$1
+shift
+script="$O3_PHASES_DIR/$phase"
+case "$phase" in _* | */*) script=/nonexistent ;; esac
+[ -f "$script" ] || o3_fail 64 "phase '$phase' is not supported by image ${O3_IMAGE:-unknown} (supported: $(o3_phases))"
+
+export O3_PHASE="$phase" O3_ROOT
+o3_log "$phase · ${O3_MODULE:-?} · $(pwd)"
+exec sh -eu "$script" "$@"

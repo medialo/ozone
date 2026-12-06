@@ -1,0 +1,4 @@
+. /usr/local/lib/o3/phases/_tf.sh
+terraform fmt -check -recursive
+terraform init -backend=false
+terraform validate

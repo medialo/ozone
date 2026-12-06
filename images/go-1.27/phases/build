@@ -1,0 +1,4 @@
+# Every main package goes to bin/. main.version receives the exact version when it exists.
+. /usr/local/lib/o3/phases/_go.sh
+mkdir -p bin
+go build -trimpath -ldflags "-s -w -X main.version=${O3_VERSION:-dev}" -o bin/ ./...

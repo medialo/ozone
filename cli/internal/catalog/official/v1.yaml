@@ -1,0 +1,91 @@
+# o3 official catalogue, V1.
+# Image names are placeholders until the Docker Hub organisation is chosen (o3ci).
+# Phases without steps run `o3 <phase>` through the o3-base dispatcher of the image.
+
+defaults:
+  - match: { lang: java }
+    fill:  { tool: maven, version: "21" }
+  - match: { lang: ts }
+    fill:  { tool: pnpm, runtime: node, version: "22" }
+  - match: { lang: go }
+    fill:  { version: "1.27" }
+  - match: { lang: terraform }
+    fill:  { version: "1.9" }
+
+entries:
+  - match: { lang: java, tool: maven, version: "21" }
+    image: o3ci/java-maven:21
+    protocols: [maven]
+    env: { MAVEN_ARGS: "-B -ntp" }
+    cache: { paths: [.m2/repository], key: [pom.xml] }
+    phases:
+      - { name: version, outputs: [version, artifact] }
+      - { name: lint }
+      - { name: build, produces: ["target/*.jar"] }
+      - { name: test }
+      - { name: publish }
+    containerize:
+      produces: build
+      files: ["target/*.jar"]
+      dockerfile: |
+        FROM eclipse-temurin:21-jre
+        ARG O3_SOURCE_DIR
+        COPY ${O3_SOURCE_DIR}/*.jar /app/app.jar
+        ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+
+  - match: { lang: ts, tool: pnpm, runtime: node, version: "22" }
+    image: o3ci/ts-pnpm-node:22
+    protocols: [npm]
+    cache: { paths: [.pnpm-store], key: [pnpm-lock.yaml] }
+    phases:
+      - { name: version, outputs: [version, artifact] }
+      - { name: lint }
+      - { name: build, produces: ["dist/**"] }
+      - { name: test }
+      - { name: publish }
+    containerize:
+      produces: build
+      files: ["dist/**"]
+      dockerfile: |
+        FROM node:22-slim
+        ARG O3_SOURCE_DIR
+        WORKDIR /app
+        COPY ${O3_SOURCE_DIR}/ /app/
+        ENTRYPOINT ["node", "/app/index.js"]
+
+  - match: { lang: go, version: "1.27" }
+    image: o3ci/go:1.27
+    protocols: [generic]
+    cache: { paths: [.go/pkg/mod, .cache/go-build], key: [go.sum] }
+    phases:
+      - { name: version, outputs: [version, artifact] }
+      - { name: lint }
+      - { name: build, produces: ["bin/**"] }
+      - { name: test }
+      - { name: publish }
+    containerize:
+      produces: build
+      files: ["bin/**"]
+      dockerfile: |
+        FROM gcr.io/distroless/static-debian12
+        ARG O3_SOURCE_DIR
+        COPY ${O3_SOURCE_DIR}/ /app/
+        ENTRYPOINT ["/app/app"]
+
+  - match: { lang: terraform, version: "1.9" }
+    image: o3ci/terraform:1.9
+    cache: { paths: [.terraform.d/plugin-cache], key: [.terraform.lock.hcl] }
+    phases:
+      - { name: version, outputs: [version] }
+      - { name: lint }
+      - { name: plan,  perEnvironment: true, produces: ["plan-*.tfplan"] }
+      - { name: apply, perEnvironment: true }
+
+  - match: { lang: docker }
+    image: o3ci/docker-buildx:27
+    protocols: [docker]
+    phases:
+      - { name: version, outputs: [version, image] }
+      - { name: build, produces: [image.tar] }
+      - { name: test }
+      - { name: publish, outputs: [digest] }

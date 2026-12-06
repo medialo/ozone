@@ -1,0 +1,58 @@
+# Sample monorepo used by o3's own tests (golden files).
+project:
+  name: acme
+  watch: [.tool-versions]
+
+targets: [github, gitlab]
+
+branches:
+  main:        { versioning: suffix, deploy: [dev] }
+  release/*:   { versioning: strict, deploy: [staging] }
+
+environments:
+  - { name: dev }
+  - { name: staging, approval: true }
+  - { name: prod,    approval: true }
+
+secretSources:
+  gh:    { type: native }
+  vault: { type: vault, url: https://vault.acme.io, auth: oidc, role: ci }
+
+registries:
+  dockerhub:   { type: docker, url: docker.io/acme, auth: { user: "${secret:gh:DOCKERHUB_USER}", token: "${secret:gh:DOCKERHUB_TOKEN}" } }
+  artifactory: { type: maven,  url: https://acme.jfrog.io/artifactory/libs, auth: { token: "${secret:vault:ci/jfrog#token}" } }
+
+env:
+  project:      { LOG_LEVEL: info }
+  environments: { prod: { LOG_LEVEL: warn } }
+
+policies:
+  requiredPhases: [test]
+  protectedEnvironments: [prod]
+
+modules:
+  lib:
+    path: libs/core
+    tech: { lang: java, tool: maven, version: "21" }
+    publish: { to: [artifactory] }
+
+  api:
+    path: services/api
+    tech: { lang: java, tool: maven, version: "21" }
+    dependsOn: [lib]
+    containerize:
+      publish: { to: [dockerhub] }
+    env:
+      DB_PASSWORD: "${secret:vault:db/api#password}"
+
+  web:
+    path: apps/web
+    tech: { lang: ts, tool: pnpm, runtime: node, version: "22" }
+    env:
+      API_VERSION: "${api.version}"
+
+  infra:
+    path: infra
+    tech: { lang: terraform, version: "1.9" }
+    env:
+      API_IMAGE: "${api.image}"

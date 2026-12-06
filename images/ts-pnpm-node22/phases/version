@@ -1,0 +1,5 @@
+# npm convention: the base version is package.json's.
+. /usr/local/lib/o3/phases/_pnpm.sh
+version=$(o3_version "$(o3_pkg version)")
+o3_output version "$version"
+o3_output artifact "$(o3_pkg name)@$version"

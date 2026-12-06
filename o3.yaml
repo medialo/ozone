@@ -1,0 +1,73 @@
+# o3 describes its own repository: the CLI and the images of the official catalogue.
+# Bootstrap (decision Q46): o3's jobs run on the images it publishes. Before the first pipeline,
+# push base, docker-buildx and go once by hand: images/bootstrap.sh.
+project:
+  name: o3
+
+targets: [github]
+
+secretSources:
+  gh: { type: native }
+
+registries:
+  dockerhub:
+    type: docker
+    url: docker.io/o3hub
+    auth: { user: "${secret:gh:DOCKERHUB_USER}", token: "${secret:gh:DOCKERHUB_TOKEN}" }
+
+policies:
+  requiredPhases: [test]
+  allowedRegistries: [docker.io/o3ci]
+
+modules:
+  cli:
+    path: cli
+    tech: { lang: go, version: "1.27" }
+
+  # o3-base: the dispatcher and contract library every image copies.
+  base:
+    path: images/base
+    tech: { lang: docker }
+    publish: { to: [dockerhub] }
+    env: { O3_IMAGE_NAME: o3-base, O3_DOCKER_TAGS: "1" }
+    add:
+      - name: contract-test
+        after: build
+        steps: [{ run: 'sh test/contract_test.sh "$O3_ROOT"' }]
+
+  # Every image is built FROM the exact base of the same pipeline: ${base.image} as a build
+  # argument, and base's image.tar consumed so FROM resolves before base is published.
+  java-maven-21:
+    path: images/java-maven-21
+    tech: { lang: docker }
+    publish: { to: [dockerhub] }
+    consumes: [{ from: base, phase: build, files: [image.tar] }]
+    env: { BASE_IMAGE: "${base.image}", O3_IMAGE_NAME: java-maven, O3_DOCKER_TAGS: "21" }
+
+  ts-pnpm-node22:
+    path: images/ts-pnpm-node22
+    tech: { lang: docker }
+    publish: { to: [dockerhub] }
+    consumes: [{ from: base, phase: build, files: [image.tar] }]
+    env: { BASE_IMAGE: "${base.image}", O3_IMAGE_NAME: ts-pnpm-node, O3_DOCKER_TAGS: "22" }
+
+  go-1-27:
+    path: images/go-1.27
+    tech: { lang: docker }
+    publish: { to: [dockerhub] }
+    consumes: [{ from: base, phase: build, files: [image.tar] }]
+    env: { BASE_IMAGE: "${base.image}", O3_IMAGE_NAME: go, O3_DOCKER_TAGS: "1.27" }
+
+  terraform-1-9:
+    path: images/terraform-1.9
+    tech: { lang: docker }
+    publish: { to: [dockerhub] }
+    consumes: [{ from: base, phase: build, files: [image.tar] }]
+    env: { BASE_IMAGE: "${base.image}", O3_IMAGE_NAME: terraform, O3_DOCKER_TAGS: "1.9" }
+
+  docker-buildx:
+    path: images/docker-buildx
+    tech: { lang: docker }
+    publish: { to: [dockerhub] }
+    consumes: [{ from: base, phase: build, files: [image.tar] }]
+    env: { BASE_IMAGE: "${base.image}", O3_IMAGE_NAME: docker-buildx, O3_DOCKER_TAGS: "27" }

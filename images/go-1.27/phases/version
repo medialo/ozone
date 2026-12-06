@@ -1,0 +1,11 @@
+# Go has no version file convention: VERSION file, else the latest v* tag, else 0.0.0.
+. /usr/local/lib/o3/phases/_go.sh
+if [ -f VERSION ]; then
+	base=$(o3_version_file)
+else
+	base=$(o3_git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo v0.0.0)
+	base=${base#v}
+fi
+version=$(o3_version "$base")
+o3_output version "$version"
+o3_output artifact "$(go list -m)@$version"

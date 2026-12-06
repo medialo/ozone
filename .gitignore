@@ -1,0 +1,33 @@
+# Go: binaries and test output
+cli/o3
+cli/o3.exe
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
+
+# Outputs of the catalogue phases when run locally (o3 run, smoke tests)
+.o3-artifact-root
+image.tar
+*.tfplan
+.terraform/
+.terraform.d/
+.m2/
+.pnpm-store/
+.go/
+.cache/
+node_modules/
+target/
+
+# Local o3 configuration and secrets
+.o3/config.local.yaml
+.env
+.env.*
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

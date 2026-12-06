@@ -1,0 +1,6 @@
+# Maven convention: the base version is the pom's, without -SNAPSHOT.
+. /usr/local/lib/o3/phases/_maven.sh
+base=$(o3_mvn_eval project.version)
+version=$(o3_version "${base%-SNAPSHOT}")
+o3_output version "$version"
+o3_output artifact "$(o3_mvn_eval project.groupId):$(o3_mvn_eval project.artifactId):$version"

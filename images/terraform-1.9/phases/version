@@ -1,0 +1,2 @@
+. /usr/local/lib/o3/phases/_tf.sh
+o3_output version "$(o3_version "$(o3_version_file)")"

@@ -1,0 +1,12 @@
+# Uploads bin/* to every generic registry of publish.to: <url>/<module>/<version>/<file>.
+. /usr/local/lib/o3/phases/_go.sh
+o3_require O3_VERSION O3_PUBLISH_TO
+[ -n "$(ls -A bin 2>/dev/null)" ] || o3_fail 65 "bin/ is empty: nothing to publish"
+for id in $O3_PUBLISH_TO; do
+	[ "$(o3_reg "$id" TYPE)" = generic ] || o3_fail 65 "registry $id is not a generic registry"
+	url=$(o3_reg "$id" URL)
+	for f in bin/*; do
+		o3_log "uploading $f to $id"
+		o3_curl "$id" -T "$f" "${url%/}/$O3_MODULE/$O3_VERSION/$(basename "$f")"
+	done
+done

@@ -1,0 +1,9 @@
+# Smoke test: the image loads; if it is an o3 image, its contract answers (decision Q47).
+. /usr/local/lib/o3/phases/_docker.sh
+o3_require O3_VERSION
+image=$(o3_image_ref "$O3_VERSION")
+docker load -i image.tar
+docker image inspect "$image" >/dev/null
+if docker run --rm --entrypoint sh "$image" -c 'command -v o3' >/dev/null 2>&1; then
+	docker run --rm --entrypoint o3 "$image" --contract
+fi

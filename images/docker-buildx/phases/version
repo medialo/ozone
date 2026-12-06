@@ -1,0 +1,7 @@
+# Docker has no version convention: VERSION file (decision Q47), or version.from (Q49).
+# The image reference is an output of this phase, so it exists even when nothing is published
+# (a pull request's terraform plan can use ${api.image}).
+. /usr/local/lib/o3/phases/_docker.sh
+version=$(o3_version "$(o3_version_file)")
+o3_output version "$version"
+o3_output image "$(o3_image_ref "$version")"

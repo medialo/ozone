@@ -1,0 +1,3 @@
+. /usr/local/lib/o3/phases/_pnpm.sh
+o3_pnpm_install
+pnpm run --if-present test

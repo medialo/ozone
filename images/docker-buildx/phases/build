@@ -1,0 +1,35 @@
+# Builds the image from the repository root as context and saves it to image.tar (produces).
+# Build arguments: the O3_* identity, the O3_SOURCE_* of consumed modules and the module's own
+# env (O3_BUILD_ARGS). Read-registry credentials go through BuildKit secrets, never build args.
+. /usr/local/lib/o3/phases/_docker.sh
+o3_require O3_VERSION O3_DOCKERFILE
+image=$(o3_image_ref "$O3_VERSION")
+
+# Consumed files: local (the producer ran) or fetched from its registry.
+o3_fetch_source
+# Consumed images (image.tar of another docker module): load them so FROM resolves locally.
+if [ "${O3_SOURCE_MODE:-}" = local ] && [ -n "${O3_SOURCE_DIR:-}" ]; then
+	for tar in "$O3_ROOT/$O3_SOURCE_DIR"/*.tar; do
+		if [ -f "$tar" ]; then docker load -i "$tar"; fi
+	done
+fi
+
+set -- --load -f "$O3_ROOT/$O3_DOCKERFILE" -t "$image" \
+	--label "org.opencontainers.image.version=$O3_VERSION" \
+	--label "org.opencontainers.image.revision=$(o3_git rev-parse HEAD)"
+src=$(o3_repo_url)
+[ -z "$src" ] || set -- "$@" --label "org.opencontainers.image.source=$src"
+for name in O3_PROJECT O3_MODULE O3_VERSION $(env | sed -n 's/^\(O3_SOURCE_[A-Z0-9_]*\)=.*/\1/p') ${O3_BUILD_ARGS:-}; do
+	set -- "$@" --build-arg "$name"
+done
+for id in ${O3_PULL_FROM:-}; do
+	for field in USER TOKEN PASSWORD; do
+		var="O3_REGISTRY_$(o3_upper "$id")_$field"
+		eval "val=\${$var:-}"
+		[ -z "$val" ] || set -- "$@" --secret "id=$(printf '%s' "$id" | tr 'A-Z' 'a-z')_$(printf '%s' "$field" | tr 'A-Z' 'a-z'),env=$var"
+	done
+done
+
+o3_log "building $image"
+docker buildx build "$@" "$O3_ROOT"
+docker save -o image.tar "$image"

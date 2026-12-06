@@ -1,0 +1,24 @@
+# Pushes the exact version to every docker registry of publish.to, plus the moving tags listed in
+# O3_DOCKER_TAGS (e.g. "21" for o3ci/java-maven:21). Output: the digest.
+. /usr/local/lib/o3/phases/_docker.sh
+o3_require O3_VERSION O3_PUBLISH_TO
+image=$(o3_image_ref "$O3_VERSION")
+name=${O3_IMAGE_NAME:-$O3_MODULE}
+docker load -i image.tar
+digest=""
+for id in $O3_PUBLISH_TO; do
+	[ "$(o3_reg "$id" TYPE)" = docker ] || o3_fail 65 "registry $id is not a docker registry"
+	url=$(o3_reg "$id" URL)
+	host=${url%%/*}
+	user=$(o3_reg "$id" USER)
+	token=$(o3_reg "$id" TOKEN)
+	[ -z "$token" ] || printf '%s' "$token" | docker login "$host" -u "$user" --password-stdin
+	for tag in "$(o3_tag "$O3_VERSION")" ${O3_DOCKER_TAGS:-}; do
+		ref="$url/$name:$tag"
+		docker tag "$image" "$ref"
+		o3_log "pushing $ref"
+		docker push "$ref"
+	done
+	[ -n "$digest" ] || digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$url/$name:$(o3_tag "$O3_VERSION")")
+done
+o3_output digest "$digest"

@@ -1,0 +1,6 @@
+# Text is stored with LF in the repository, whatever the contributor's core.autocrlf.
+* text=auto
+
+# Shell scripts run in Linux containers: never convert them to CRLF.
+images/** text eol=lf
+*.sh text eol=lf

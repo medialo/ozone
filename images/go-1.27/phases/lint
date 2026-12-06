@@ -1,0 +1,4 @@
+. /usr/local/lib/o3/phases/_go.sh
+unformatted=$(gofmt -l .)
+[ -z "$unformatted" ] || o3_fail 1 "files not gofmt-ed: $unformatted"
+go vet ./...

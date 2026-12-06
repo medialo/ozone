@@ -1,0 +1,15 @@
+# Publishes the exact version to every npm registry of publish.to. package.json is rewritten in
+# the job's checkout only, never committed.
+. /usr/local/lib/o3/phases/_pnpm.sh
+o3_require O3_VERSION O3_PUBLISH_TO
+o3_pnpm_install
+npm version "$O3_VERSION" --no-git-tag-version --allow-same-version >/dev/null
+for id in $O3_PUBLISH_TO; do
+	[ "$(o3_reg "$id" TYPE)" = npm ] || o3_fail 65 "registry $id is not an npm registry"
+	url=$(o3_reg "$id" URL)
+	npmrc="$HOME/.o3-npmrc"
+	printf '//%s/:_authToken=%s\n' "${url#*://}" "$(o3_reg "$id" TOKEN)" >"$npmrc"
+	o3_log "publishing $O3_VERSION to $id ($url)"
+	NPM_CONFIG_USERCONFIG="$npmrc" pnpm publish --no-git-checks --registry "$url"
+	rm -f "$npmrc"
+done

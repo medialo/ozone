@@ -1,0 +1,2 @@
+. /usr/local/lib/o3/phases/_maven.sh
+o3_mvn verify
